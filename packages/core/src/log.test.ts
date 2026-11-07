@@ -348,6 +348,25 @@ test("downstream is nested under upstream resolve", () => {
   `);
 });
 
+test("downstream is nested under upstream reject", () => {
+  vi.spyOn(console, "log").mockImplementation((...args) =>
+    logContents.push(args.map(String).join(" ")),
+  );
+
+  rejecting(1)
+    .log("upstream")
+    .map(() => 2)
+    .subscribe(logConsumer);
+
+  expect(readLog()).toMatchInlineSnapshot(`
+    [
+      "[upstream] [1] [subscribe] undefined",
+      "· [upstream] [1] [reject] 1",
+      "· · handleError 1",
+    ]
+  `);
+});
+
 test("producer resolving with a LazyPromise", () => {
   vi.spyOn(console, "log").mockImplementation((...args) =>
     logContents.push(args.map(String).join(" ")),

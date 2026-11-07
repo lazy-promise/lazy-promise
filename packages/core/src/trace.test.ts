@@ -265,6 +265,48 @@ test("span without run", () => {
   `);
 });
 
+test("span without run, flattening an untraced promise", () => {
+  let innerSink: Sink<number>;
+  const inner = new LazyPromise<number>((sink) => {
+    innerSink = sink;
+    return () => {
+      log("inner teardown");
+    };
+  });
+  const promise = new LazyPromise<number>((sink) => {
+    sink.resolve(inner);
+  });
+  promise.trace({
+    subscribe: () => ({
+      resolve: (value) => {
+        log("resolve", value);
+      },
+    }),
+  });
+  promise.subscribe({
+    resolve: (value) => {
+      log("consume", value);
+    },
+  });
+  innerSink!.resolve(1);
+  // The teardown comes first, as if `inner` were subscribed manually.
+  expect(readLog()).toMatchInlineSnapshot(`
+    [
+      [
+        "inner teardown",
+      ],
+      [
+        "resolve",
+        1,
+      ],
+      [
+        "consume",
+        1,
+      ],
+    ]
+  `);
+});
+
 test("tracer that returns no span", () => {
   const promise = box(1);
   promise.trace({

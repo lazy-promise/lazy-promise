@@ -19,7 +19,6 @@ import {
   activeFrame,
   Chain,
   reverseSpans,
-  runFrame,
   runInFrame,
   SpanNode,
   Tracing,
@@ -176,8 +175,9 @@ class Subscription {
     // and is cleared when the subscription gets disposed.
     while (this.lazyPromise) {
       const sink = new Sink(this);
-      // `this.spans`: even an untraced inner producer of a traced subscription
-      // goes through the chain, which restores the context of `subscribe`.
+      // `this.spans`: an untraced inner producer of a traced subscription
+      // still needs `olderSpans` updated, so that on settle its teardown
+      // precedes the notification of the outer spans.
       if (
         this.lazyPromise.tracers ||
         this.spans ||
@@ -209,7 +209,7 @@ class Subscription {
       () => {
         this.runProducer(sink);
       },
-    ).run(this.pendingFrame, this.asyncResource);
+    ).run(this.pendingFrame);
   }
 
   /** @internal */
@@ -309,7 +309,7 @@ class Subscription {
         this.pendingFrame = activeFrame;
         this.disposeJob();
       },
-    ).run(frame, this.asyncResource);
+    ).run(frame);
   }
 
   /** @internal */
@@ -390,7 +390,7 @@ class Subscription {
     new Chain(this.takeSpans(), olderSpans, visit, () => {
       this.disposeJob();
       new Chain(olderSpans, undefined, visit, consume).run(activeFrame);
-    }).run(activeFrame, this.asyncResource);
+    }).run(activeFrame);
     // For GC purposes.
     this.asyncResource = undefined;
   }
@@ -471,7 +471,7 @@ class Subscription {
       () => {
         this.disposeJob();
       },
-    ).run(activeFrame, this.asyncResource);
+    ).run(activeFrame);
     // For GC purposes.
     this.asyncResource = undefined;
   }
@@ -509,36 +509,16 @@ class Subscription {
   }
 
   /**
-   * Calls the method in the async context of `subscribe`. Not when traced:
-   * the spans are notified in the context of whatever caused the call, and
-   * the chain restores the context of `subscribe` for the `run` calls and
-   * the work.
+   * Calls the method in the async context of `subscribe`.
    *
    * @internal
    */
   runInContext<Arg>(method: (this: this, arg: Arg) => void, arg: Arg) {
-    if (!this.asyncResource || this.spans) {
-      method.call(this, arg);
-    } else if (activeFrame) {
-      this.runInContextAndFrame(method, arg);
-    } else {
+    if (this.asyncResource) {
       this.asyncResource.runInAsyncScope(method, this, arg);
+      return;
     }
-  }
-
-  /**
-   * Re-enters the active frame after restoring the context, so that the
-   * context set up by its `run` wins over the restored one.
-   *
-   * @internal
-   */
-  runInContextAndFrame<Arg>(method: (this: this, arg: Arg) => void, arg: Arg) {
-    const frame = activeFrame!;
-    this.asyncResource!.runInAsyncScope(() => {
-      runFrame(frame, () => {
-        method.call(this, arg);
-      });
-    }, undefined);
+    method.call(this, arg);
   }
 }
 

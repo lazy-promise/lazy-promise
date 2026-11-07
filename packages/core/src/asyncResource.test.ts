@@ -298,7 +298,7 @@ test("a generator continues in the context of subscribe", async () => {
   `);
 });
 
-test("the context set up by a span's `run` wins over the restored one", async () => {
+test("the context set up by a span's `run` applies to the work it wraps", async () => {
   const promise = new LazyPromise<number>((sink) => {
     resolveLaterIn("producer", sink, 1);
   });
@@ -324,7 +324,7 @@ test("the context set up by a span's `run` wins over the restored one", async ()
   `);
 });
 
-test("spans are notified in the context of the settle call, before the context of subscribe is restored", () => {
+test("spans are notified in the context of subscribe", () => {
   const logTracer = {
     subscribe: () => ({
       resolve: () => {
@@ -359,7 +359,7 @@ test("spans are notified in the context of the settle call, before the context o
     [
       [
         "span resolve",
-        "context: resolver",
+        "context: subscriber",
       ],
       [
         "teardown",
@@ -383,7 +383,7 @@ test("spans are notified in the context of the settle call, before the context o
     [
       [
         "span reject",
-        "context: rejecter",
+        "context: subscriber",
       ],
       [
         "teardown",
@@ -416,7 +416,7 @@ test("spans are notified in the context of the settle call, before the context o
     [
       [
         "span flatten",
-        "context: flattener",
+        "context: subscriber",
       ],
       [
         "teardown",
@@ -424,7 +424,7 @@ test("spans are notified in the context of the settle call, before the context o
       ],
       [
         "inner span subscribe",
-        "context: flattener",
+        "context: subscriber",
       ],
       [
         "produce inner",
@@ -452,7 +452,7 @@ test("spans are notified in the context of the settle call, before the context o
     [
       [
         "span unsubscribe",
-        "context: disposer",
+        "context: subscriber",
       ],
       [
         "teardown",
@@ -462,7 +462,7 @@ test("spans are notified in the context of the settle call, before the context o
   `);
 });
 
-test("a span's `run` context survives the restore done by an untraced subscription settling inside it", async () => {
+test("an untraced subscription settling inside a span's `run` restores the context of its own subscribe", async () => {
   const contextTracer = (label: string) => ({
     subscribe: () => {
       log(`${label} subscribe`);
@@ -503,7 +503,7 @@ test("a span's `run` context survives the restore done by an untraced subscripti
       ],
       [
         "inner subscribe",
-        "context: outer",
+        "context: subscriber",
       ],
       [
         "produce inner",
@@ -535,7 +535,7 @@ test("a span's `run` context survives the restore done by an untraced subscripti
       [
         "resolve",
         2,
-        "context: outer",
+        "context: subscriber",
       ],
     ]
   `);

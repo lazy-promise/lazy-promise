@@ -1,5 +1,9 @@
 # Changelog
 
+## [@lazy-promise/core@0.0.49](https://github.com/lazy-promise/lazy-promise/tree/%40lazy-promise/core%400.0.49)
+
+- A tracing `Span`'s methods are now called in the async context of `subscribe`.
+
 ## [@lazy-promise/core@0.0.48](https://github.com/lazy-promise/lazy-promise/tree/%40lazy-promise/core%400.0.48)
 
 - Make the `inject` optimization from the previous release invisible to tracers since this is an internal implementation detail.
