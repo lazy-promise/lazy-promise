@@ -2,9 +2,7 @@
 
 ## About
 
-LazyPromise is an async primitive that has familiar semantics of a native promise, but supports auto-propagating cancellation, type-safe errors, and dependency injection.
-
-## Prior art
+LazyPromise is an async primitive that has familiar semantics of a native promise, but supports auto-propagating cancellation, type-safe errors, and dependency injection. It builds on ideas from:
 
 ### Observable
 
