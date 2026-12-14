@@ -30,6 +30,9 @@ const mutedComments = {
 export default defineConfig({
   site: "https://lazypromise.com",
   trailingSlash: "always",
+  build: {
+    inlineStylesheets: "always",
+  },
   integrations: [mdx(), react(), sitemap(), pagefind()],
   prefetch:
     process.env.NODE_ENV === "production"
