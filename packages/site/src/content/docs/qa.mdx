@@ -48,7 +48,9 @@ While this is achievable with userland operators like those in RxJS, it's not so
 
 ## Why not a separate channel for typed errors like in Effect?
 
-Error boxes are part of what makes LazyPromise simple. `LazyPromise<"value" | ErrorBox<"error">>` is more verbose than `LazyPromise<"value", "error">`, but you can produce typed errors without wrapping them in lazy promises. An error box is a self-sufficient construct: a synchronous function can return one, and so can a native async function. Speaking of type signatures, LazyPromise does not attempt to collapse types like `ErrorBox<"a"> | ErrorBox<"b">` into `ErrorBox<"a" | "b">` or to enforce a specific order of elements in the union. Large TS types have always been hard to read, and there is little LazyPromise can do about that: instead it focuses on correctness and simplicity.
+This is a tricky one because a third channel is a viable alternative. We're talking about renaming `sink.reject` to `sink.fail` and adding back `sink.reject` with a new meaning "emit a typed error". LazyPromise would then have 3 type parameters instead of 2: `LazyPromise<Value, Error, Dep>`. `LazyPromise<User, "not-found" | "forbidden">` is shorter than `LazyPromise<User | ErrorBox<"not-found"> | ErrorBox<"forbidden">>`, and errors would naturally collapse into one union.
+
+It's about staying simple. We all know what `reject`/`resolve` handles of a native promise mean, and a third channel would add huge mental overhead. To "throw" a typed error, you would have to return a `LazyPromise<never, Error>`, in other words to redundantly wrap the error in a LazyPromise. So what we do is have a standalone concept of an ErrorBox (LazyPromise depends on ErrorBox, but not vice versa), and two channels that correspond to JavaScript's `return` and `throw`.
 
 ## Why does LazyPromise have deferral utilities, but no equivalent of `fromEvent` in RxJS?
 

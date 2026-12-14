@@ -384,21 +384,17 @@ extends ...`) stays deferred and is then assignable neither to nor from `V`.
   rejects readonly tuples (`as const` inputs), which then fell through to the
   iterable overload and lost their shape.
 - No result sharing/caching, no separate typed-error channel, `map` rather than
-  `then`/`flatMap`: see the README Q&A and "Scope and philosophy" above.
-- Error boxes rather than a typed-error channel (a third type parameter and a
-  third sink method, as in versions up to 0.0.20). The deciding point is that
-  a box is a plain value, so typed errors exist outside promises: a
-  synchronous function or a `fromEager` async function returns one, and the
-  core stays at two channels with no third type parameter and no
-  `catchRejection`/`catchFailure`/`rejected`/`failed` split. The generator
-  syntax was once cited as a reason but is not one: `fromGen` calls
-  `generator.return(box)` when a yield resolves with a box, and a channel
-  could be specified just as tightly, "as if `return rejecting(error)` stood
-  in place of the `yield*`", via `generator.return(rejecting(error))` plus
-  flattening. The only wrinkle there is that the rule returns a promise, so a
-  reader may conflate it with `return p` for the yielded `p`, which has
-  `return await` semantics (`finally` first, `p` subscribed afterwards);
-  with boxes the rule returns a value and has no such lookalike.
+  `then`/`flatMap`: see the site Q&A and "Scope and philosophy" above.
+- Error boxes vs. a typed-error channel (which existed up to 0.0.20): beyond the
+  Q&A rationale, keeping the core two-channel means `Subscription`, `Sink`,
+  `Consumer`, `Span`, and `LazyPromiseLike` stay oblivious to `ErrorBox`, and
+  generic wrappers only thread `<V, D>` (at the cost of deferred
+  `Exclude`/`Extract` conditionals in generic operator code, noted above).
+  Generator syntax is _not_ a deciding reason: `fromGen` calls
+  `generator.return(box)` on a boxed yield, and a channel could likewise use
+  `generator.return(rejecting(error))` plus flattening (with only the wrinkle
+  that returning a promise visually resembles `return p`, which has
+  `return await` / `finally`-first semantics).
 - Class-based `Producer`/`Job` API exists for library authors to avoid function
   allocation; the callback form is sugar over it.
 
